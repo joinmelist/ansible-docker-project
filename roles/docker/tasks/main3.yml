@@ -1,0 +1,73 @@
+
+---
+
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Install 'yum-utils', 'lvm2' and 'device-mapper-persistent-data'
+  package:
+    name: '{{ item }}'
+    state: latest
+  with_items:
+    - apt-utils
+    - thin-provisioning-tools
+    - lvm2
+  become: yes
+
+
+
+- name: Update apt cache
+  apt:
+    update_cache: true
+    cache_valid_time: 3600
+  become: yes
+
+- name: Install Docker (Debian/Ubuntu)
+  apt:
+    name: docker.io
+    state: present
+  become: yes
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: yes
+
+- name: Start and enable Docker
+  systemd:
+    name: docker
+    state: started
+    enabled: true
+  become: yes
+
+
+- name: Add users to docker group
+  user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"
+  when: docker_users | length > 0
+  become: yes
+  notify: Restart Docker
+
+- name: Verify Docker is running
+  command: docker --version
+  changed_when: false
+  register: docker_version
+
+- name: Print Docker version
+  debug:
+    msg: "{{ docker_version }}"
+
+
+- name: Install Docker Compose
+
+  get_url:
+
+    url: https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64
+
+    dest: /usr/local/bin/docker-compose
+
+    mode: '0755'
+  become: yes

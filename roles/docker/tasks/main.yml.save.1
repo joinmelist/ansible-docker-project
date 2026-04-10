@@ -1,0 +1,21 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/docker
+
+- name: Update all packages to their latest version
+  apt:
+    name: "*"
+    state: latest
+- name: install docker
+  apt:
+    name: docker.io
+    state: latest
+
+- name: add user
+  user:
+    name: ubuntu
+    group: docker
+
+
+- name: docker restart
+  

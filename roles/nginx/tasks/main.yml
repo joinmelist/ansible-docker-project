@@ -1,0 +1,50 @@
+#SPDX-License-Identifier: MIT-0
+#---
+# tasks file for roles/nginx
+---
+
+- name: Install nginx
+  package:
+    name: nginx
+    state: present
+  become: yes
+  tags: nginx
+
+- name: Create web root directory
+  file:
+    path: "{{ nginx_root }}"
+    state: directory
+    mode: '0755'
+  become: yes
+  tags: nginx
+
+
+- name: Deploy nginx site configuration
+  template:
+    src: app-proxy.conf.j2
+    dest: /etc/nginx/conf.d/default_site.conf
+    mode: '0644'
+  become: yes
+  notify: Reload Nginx
+  tags: nginx
+
+- name: Deploy index page
+  template:
+    src: index.html.j2
+    dest: "{{ nginx_root }}/index.html"
+    mode: '0644'
+  become: yes
+  tags: nginx
+
+- name: Test Nginx configuration
+  command: nginx -t
+  changed_when: false
+  tags: nginx
+
+- name: Start and enable nginx
+  systemd:
+    name: nginx
+    state: started
+    enabled: true
+  become: yes
+  tags: nginx
